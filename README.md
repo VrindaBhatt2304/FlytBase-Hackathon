@@ -18,6 +18,102 @@ fault injection and socket protocol are in [docs/reference.md](docs/reference.md
 If you are an AI coding agent, also read [AGENTS.md](AGENTS.md).
 
 ---
+## Assessment Implementation — Incident Response Cockpit
+
+This repository extends the FlytBase drone cockpit with collaborative incident-response functionality, real-time annotation synchronization, telemetry connection-state handling, and automated regression testing.
+
+### Implemented Features
+
+**Incident management**
+- Create incidents and join existing incident sessions.
+- Support multiple responders participating in the same incident.
+- Display incident participation updates in real time.
+
+**Real-time annotations**
+- Place map annotations with High, Medium, and Low priorities.
+- Synchronize annotations between responders using Socket.IO.
+- Keep annotations isolated between different incidents.
+- Recover missed annotations following reconnection.
+
+**Drone monitoring**
+- Display simulated drone telemetry, including battery, altitude, speed, and flight status.
+- Support 2D/3D map viewing and map navigation.
+- Display drone video through the existing WebRTC/WHEP pipeline.
+- Indicate telemetry freshness and Socket.IO disconnection status.
+
+### Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite, Cesium |
+| Backend | Node.js, Express, Socket.IO |
+| Drone simulation | TypeScript, simulated drone telemetry |
+| Video | MediaMTX, WebRTC/WHEP |
+| Testing | Vitest, Supertest, Playwright |
+| Environment | Docker Compose |
+
+### Automated Testing
+
+Run backend tests:
+
+```bash
+docker compose exec backend npm test
+```
+
+Run frontend tests:
+
+```bash
+docker compose exec frontend npm test
+```
+
+Run TypeScript checks:
+
+```bash
+docker compose exec backend npm run typecheck
+docker compose exec frontend npm run typecheck
+```
+
+Run end-to-end tests from the repository root with Node.js dependencies installed:
+
+```bash
+npx playwright test --workers=1 --reporter=list
+```
+
+**Latest verified results**
+
+| Suite | Passed |
+|---|---:|
+| Backend tests | 9 |
+| Frontend tests | 12 |
+| Playwright E2E tests | 7 |
+| **Total** | **28** |
+
+Both backend and frontend TypeScript checks completed successfully.
+
+### Fault-Injection Validation
+
+The project includes fault-injection regression testing to demonstrate that automated tests detect specific reliability failures.
+
+| Fault | Scenario | Regression coverage |
+|---|---|---|
+| F1 | Annotation broadcast dropped | `annotation-sync.spec.ts` |
+| F2 | Annotation leaked across incidents | `incident-isolation.spec.ts` |
+| F3 | Missed annotations not recovered after reconnect | `reconnection.spec.ts` |
+| F4 | Stale telemetry incorrectly shown as Live | `telemetry-freshness.spec.ts` |
+| F6 | Socket.IO disconnect not reflected in telemetry status | `telemetry-disconnection.spec.ts` |
+
+Fault-injection failure artifacts are saved under `evidence/`, with separate folders for each fault. They include Playwright traces, screenshots, error contexts, and selected video recordings.
+
+Healthy-baseline test logs are available in `evidence/final/`.
+
+**Note:** The F6 regression test uses a controlled Socket.IO client disconnection. It does not simulate every possible network failure.
+
+### Test-Driven Development
+
+The implementation uses automated tests to validate incident collaboration, real-time synchronization, incident isolation, reconnection recovery, and telemetry state handling.
+
+Fault-injection testing provides additional regression evidence by intentionally introducing incorrect behavior and checking that the relevant test detects it.
+
 
 ## 1. Prerequisites
 
