@@ -56,6 +56,8 @@ services:
       SIM_CONTROL_PORT: "4100"
       SIM_AUTOSTART: ${SIM_AUTOSTART:-true}
     # Control port 4100 is reachable only inside the compose network (backend proxies it).
+    ports:
+      - "127.0.0.1:4100:4100"
     restart: unless-stopped
 
   video:
