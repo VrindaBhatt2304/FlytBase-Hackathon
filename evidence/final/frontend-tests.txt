@@ -1,0 +1,15 @@
+
+> @cockpit/frontend@0.1.0 test
+> vitest run
+
+
+ RUN  v2.1.9 /app/frontend
+
+ ✓ src/store/telemetry.store.test.ts (5 tests) 22ms
+ ✓ src/socket/socket-client.test.ts (7 tests) 9ms
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  20:42:47
+   Duration  597ms (transform 143ms, setup 121ms, collect 141ms, tests 31ms, environment 537ms, prepare 96ms)
+

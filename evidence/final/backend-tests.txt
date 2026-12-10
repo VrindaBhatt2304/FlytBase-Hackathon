@@ -1,0 +1,24 @@
+
+> @cockpit/backend@0.1.0 test
+> vitest run
+
+
+ RUN  v2.1.9 /app/backend
+
+ ✓ tests/faults.test.ts (5 tests) 7ms
+stdout | tests/api.test.ts > http > validates control bodies and reports 502 when the simulator is unreachable
+[backend] POST /api/control/sim from ::ffff:127.0.0.1 ua= ref=-
+
+stdout | tests/api.test.ts > http > validates control bodies and reports 502 when the simulator is unreachable
+[backend] POST /api/control/command from ::ffff:127.0.0.1 ua= ref=-
+
+stdout | tests/api.test.ts > http > validates control bodies and reports 502 when the simulator is unreachable
+[backend] POST /api/control/command from ::ffff:127.0.0.1 ua= ref=-
+
+ ✓ tests/api.test.ts (4 tests) 119ms
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  20:42:46
+   Duration  595ms (transform 140ms, setup 0ms, collect 322ms, tests 127ms, environment 0ms, prepare 104ms)
+

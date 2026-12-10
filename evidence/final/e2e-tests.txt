@@ -1,0 +1,22 @@
+
+Running 7 tests using 1 worker
+
+Attempting map click 1
+Marker placement succeeded on attempt 1
+Real-time annotation synchronization passed
+  ✓  1 [chromium] › e2e/annotation-sync.spec.ts:4:1 › annotations synchronize between two responders (8.4s)
+  ✓  2 [chromium] › e2e/cockpit.spec.ts:4:1 › cockpit loads successfully (2.2s)
+Incident isolation passed
+  ✓  3 [chromium] › e2e/incident-isolation.spec.ts:4:1 › annotations remain isolated between incidents (5.5s)
+Multi-user incident test passed
+Incident ID: 0825aaf3-7f80-4f1a-9f3f-d81ad7d6e720
+  ✓  4 [chromium] › e2e/incident-workflow.spec.ts:4:1 › two responders see live incident participation (4.4s)
+Reconnection recovery passed
+  ✓  5 [chromium] › e2e/reconnection.spec.ts:4:1 › missed annotations recover after reconnect (1.9s)
+F6 fault enabled: false
+Socket status: disconnected
+Telemetry UI status: disconnected
+  ✓  6 [chromium] › e2e/telemetry-disconnection.spec.ts:15:3 › F6 - Telemetry connection loss › telemetry must report Disconnected when Socket.IO disconnects (2.7s)
+  ✓  7 [chromium] › e2e/telemetry-freshness.spec.ts:9:3 › Drone telemetry freshness › stale telemetry must not appear Live (6.5s)
+
+  7 passed (32.2s)
