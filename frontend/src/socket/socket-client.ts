@@ -1,7 +1,12 @@
+
 import { io, type Socket } from 'socket.io-client';
 import { CLIENT_EVENTS } from '@cockpit/protocol';
 
-export type SocketStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
+export type SocketStatus =
+  | 'disconnected'
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting';
 
 type Handler = (payload: unknown) => void;
 
@@ -13,101 +18,170 @@ export class SocketClient {
 
   private socket: Socket | null = null;
   private handlers = new Map<string, Set<Handler>>();
-  private statusListeners = new Set<(s: SocketStatus) => void>();
+  private statusListeners = new Set<
+    (status: SocketStatus) => void
+  >();
 
   connect(url: string, orgId: string): void {
-    if (this.socket) this.disconnect();
+    if (this.socket) {
+      this.disconnect();
+    }
+
     this.setStatus('connecting');
+
     const socket = io(url, {
       auth: { 'org-id': orgId },
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
     });
+
     this.socket = socket;
 
     socket.on('connect', () => {
+      if (this.socket !== socket) return;
+
       this.setStatus('connected');
+
       for (const topic of this.handlers.keys()) {
         socket.emit(CLIENT_EVENTS.SUBSCRIBE, { topic });
       }
     });
 
     socket.on('connect_error', () => {
+      if (this.socket !== socket) return;
+
       this.setStatus('reconnecting');
-      // A middleware rejection (server refusing connections) leaves the socket inactive:
-      // socket.io will not retry by itself, so we re-kick it after a pause.
+
       if (!socket.active) {
         setTimeout(() => {
-          if (this.socket === socket && !socket.connected) socket.connect();
+          if (
+            this.socket === socket &&
+            !socket.connected
+          ) {
+            socket.connect();
+          }
         }, REJECTED_RETRY_MS);
       }
     });
 
     socket.on('disconnect', (reason: string) => {
+      if (this.socket !== socket) return;
+
       if (reason === 'io client disconnect') {
         this.setStatus('disconnected');
         return;
       }
+
       this.setStatus('reconnecting');
-      // socket.io does not auto-reconnect after a server-side disconnect; we do.
+
       if (reason === 'io server disconnect') {
         setTimeout(() => {
-          if (this.socket === socket) socket.connect();
+          if (this.socket === socket) {
+            socket.connect();
+          }
         }, SERVER_KICK_RETRY_MS);
       }
     });
 
-    socket.io.on('reconnect_failed', () => this.setStatus('disconnected'));
+    socket.io.on('reconnect_failed', () => {
+      if (this.socket === socket) {
+        this.setStatus('disconnected');
+      }
+    });
 
     socket.onAny((event: string, payload: unknown) => {
-      const set = this.handlers.get(event);
-      if (!set) return;
-      for (const h of set) h(payload);
+      if (this.socket !== socket) return;
+
+      const handlers = this.handlers.get(event);
+      if (!handlers) return;
+
+      for (const handler of handlers) {
+        handler(payload);
+      }
     });
   }
 
   disconnect(): void {
     if (this.socket) {
-      this.socket.removeAllListeners();
-      this.socket.disconnect();
+      const socket = this.socket;
       this.socket = null;
+
+      socket.removeAllListeners();
+      socket.io.removeAllListeners('reconnect_failed');
+      socket.disconnect();
     }
+
     this.setStatus('disconnected');
   }
 
-  onStatus(cb: (s: SocketStatus) => void): () => void {
-    this.statusListeners.add(cb);
+  onStatus(
+    callback: (status: SocketStatus) => void
+  ): () => void {
+    this.statusListeners.add(callback);
+
     return () => {
-      this.statusListeners.delete(cb);
+      this.statusListeners.delete(callback);
     };
   }
 
-  /** Ref-counted: Subscribe is sent on the first handler, Unsubscribe on the last. */
-  subscribe(topic: string, handler: Handler): () => void {
-    let set = this.handlers.get(topic);
-    if (!set) {
-      set = new Set();
-      this.handlers.set(topic, set);
-      if (this.socket?.connected) this.socket.emit(CLIENT_EVENTS.SUBSCRIBE, { topic });
+  subscribe(
+    topic: string,
+    handler: Handler
+  ): () => void {
+    let handlers = this.handlers.get(topic);
+
+    if (!handlers) {
+      handlers = new Set();
+      this.handlers.set(topic, handlers);
+
+      if (this.socket?.connected) {
+        this.socket.emit(CLIENT_EVENTS.SUBSCRIBE, {
+          topic,
+        });
+      }
     }
-    set.add(handler);
+
+    handlers.add(handler);
+
     return () => {
       const current = this.handlers.get(topic);
       if (!current) return;
+
       current.delete(handler);
+
       if (current.size === 0) {
         this.handlers.delete(topic);
-        if (this.socket?.connected) this.socket.emit(CLIENT_EVENTS.UNSUBSCRIBE, { topic });
+
+        if (this.socket?.connected) {
+          this.socket.emit(
+            CLIENT_EVENTS.UNSUBSCRIBE,
+            { topic }
+          );
+        }
       }
     };
   }
 
-  private setStatus(s: SocketStatus) {
-    if (this.status === s) return;
-    this.status = s;
-    for (const l of this.statusListeners) l(s);
+  private setStatus(status: SocketStatus): void {
+    if (this.status === status) return;
+
+    this.status = status;
+
+    for (const listener of this.statusListeners) {
+      listener(status);
+    }
   }
 }
 
 export const socketClient = new SocketClient();
+
+// Test-only hook. Never expose in production.
+if (
+  import.meta.env.DEV &&
+  import.meta.env.VITE_ENABLE_TEST_HOOKS === 'true'
+) {
+  Object.assign(window, {
+    __testSocketClient: socketClient,
+  });
+}
