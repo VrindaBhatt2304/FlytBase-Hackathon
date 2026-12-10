@@ -5,6 +5,7 @@ import type { DeviceInfo } from '@cockpit/protocol';
 import { config, type MapTerrain, type MapTiles } from '../config';
 import { useTelemetryStore, type TelemetryState } from '../store/telemetry.store';
 import { TESTIDS } from '../testids';
+import type { Annotation } from '../api/annotations';
 
 const HOME_FLY_HEIGHT_M = 1500;
 const PAN_MIN_HEIGHT_M = 400;
@@ -129,9 +130,15 @@ function tuneScene(viewer: Cesium.Viewer): void {
   if (scene.sun) scene.sun.show = false;
   if (scene.moon) scene.moon.show = false;
   const ctrl = scene.screenSpaceCameraController;
-  ctrl.minimumZoomDistance = 20;
-  ctrl.maximumZoomDistance = 50000;
-  ctrl.enableLook = false;
+
+ctrl.enableZoom = true;
+ctrl.enableRotate = true;
+ctrl.enableTilt = true;
+ctrl.enableTranslate = true;
+
+ctrl.minimumZoomDistance = 2;
+ctrl.maximumZoomDistance = 20000000;
+ctrl.enableLook = false;
 }
 
 const trackId = (id: string) => `track:${id}`;
@@ -308,8 +315,15 @@ function syncEntities(
   }
 
   for (const entity of viewer.entities.values.slice()) {
-    if (!byId.has(ownerId(String(entity.id)))) viewer.entities.remove(entity);
+  const id = String(entity.id);
+
+  // Keep shared incident annotations.
+  if (id.startsWith('annotation:')) continue;
+
+  if (!byId.has(ownerId(id))) {
+    viewer.entities.remove(entity);
   }
+}
 
   viewer.scene.requestRender();
 }
@@ -330,10 +344,25 @@ function setView(viewer: Cesium.Viewer, view: MapView): void {
   });
 }
 
-export function CesiumMap() {
+interface CesiumMapProps {
+  annotations?: Annotation[];
+  placingMarker?: boolean;
+  onMapClick?: (latitude: number, longitude: number) => void;
+}
+
+const annotationEntityId = (id: string) => `annotation:${id}`;
+
+export function CesiumMap({ annotations = [], placingMarker = false, onMapClick, }: CesiumMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Cesium.Viewer | null>(null);
   const [view, setViewState] = useState<MapView>('3d');
+  const placingMarkerRef = useRef(placingMarker);
+  const onMapClickRef = useRef(onMapClick);
+  
+  useEffect(() => {
+  placingMarkerRef.current = placingMarker;
+  onMapClickRef.current = onMapClick;
+  }, [placingMarker, onMapClick]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -349,6 +378,25 @@ export function CesiumMap() {
 
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
     handler.setInputAction((movement: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
+
+      if (placingMarkerRef.current) {
+  const ray = viewer.camera.getPickRay(movement.position);
+
+  if (!ray) return;
+
+  const position = viewer.scene.globe.pick(ray, viewer.scene);
+
+  if (!position) return;
+
+  const coordinates = Cesium.Cartographic.fromCartesian(position);
+
+  const latitude = Cesium.Math.toDegrees(coordinates.latitude);
+  const longitude = Cesium.Math.toDegrees(coordinates.longitude);
+
+  onMapClickRef.current?.(latitude, longitude);
+  return;
+}
+
       const picked = viewer.scene.pick(movement.position);
       const entityId = picked?.id instanceof Cesium.Entity ? String(picked.id.id) : null;
       if (!entityId) return;
@@ -371,6 +419,76 @@ export function CesiumMap() {
       viewer.destroy();
     };
   }, []);
+
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+
+    if (!viewer || viewer.isDestroyed()) return;
+
+    const currentIds = new Set(
+      annotations.map((annotation) =>
+        annotationEntityId(annotation.id)
+      )
+    );
+
+    // Remove annotations that are no longer in the current list.
+    for (const entity of viewer.entities.values.slice()) {
+      const id = String(entity.id);
+
+      if (
+        id.startsWith('annotation:') &&
+        !currentIds.has(id)
+      ) {
+        viewer.entities.remove(entity);
+      }
+    }
+
+    // Create or update annotation markers.
+    for (const annotation of annotations) {
+      const id = annotationEntityId(annotation.id);
+
+      const color =
+        annotation.priority === 'high'
+          ? Cesium.Color.RED
+          : annotation.priority === 'medium'
+            ? Cesium.Color.ORANGE
+            : Cesium.Color.LIME;
+
+      const entity = viewer.entities.getOrCreateEntity(id);
+
+      entity.position = new Cesium.ConstantPositionProperty(
+        Cesium.Cartesian3.fromDegrees(
+          annotation.longitude,
+          annotation.latitude,
+          0
+        )
+      );
+
+      entity.point = new Cesium.PointGraphics({
+        pixelSize: 14,
+        color,
+        outlineColor: Cesium.Color.WHITE,
+        outlineWidth: 2,
+        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      });
+
+      entity.label = new Cesium.LabelGraphics({
+        text: annotation.title,
+        font: '13px sans-serif',
+        fillColor: Cesium.Color.WHITE,
+        showBackground: true,
+        backgroundColor: Cesium.Color.BLACK.withAlpha(0.8),
+        pixelOffset: new Cesium.Cartesian2(0, -25),
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      });
+    }
+
+    viewer.scene.requestRender();
+  }, [annotations]);
+
 
   const choose = (next: MapView) => {
     const viewer = viewerRef.current;

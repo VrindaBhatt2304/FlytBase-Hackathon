@@ -19,6 +19,8 @@ services:
       - "4000:4000"
     environment:
       PORT: "4000"
+      FAULT_DROP_ANNOTATION_BROADCAST: "false"
+      FAULT_CROSS_INCIDENT_LEAK: "false"
       SIM_SHARED_SECRET: ${SIM_SHARED_SECRET:-sim-secret}
       SIM_URL: http://simulator:4100
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
@@ -76,6 +78,8 @@ services:
     ports:
       - "4010:80"
     environment:
+      VITE_FAULT_SKIP_RECONNECT_RECOVERY: "false"
+      VITE_ENABLE_E2E_CONTROLS: "true"
       API_URL: ${API_URL:-http://localhost:4000}
       WHEP_URL: ${WHEP_URL:-http://localhost:8889}
       ORG_ID: ${ORG_ID:-flytbase}

@@ -3,10 +3,15 @@ import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { IncidentStore } from './store.js';
 import type { Server } from 'socket.io';
+import { AnnotationStore } from './annotations/store.js';
+import { annotationRouter } from './annotations/router.js';
 
 
 export function incidentRouter(store: IncidentStore, io: Server) {
   const router = Router();
+  const annotationStore = new AnnotationStore();
+  
+  router.use('/:id/annotations', annotationRouter(store, annotationStore, io));
 
   router.post('/', (req: Request, res: Response) => {
     const { title, description, type, createdBy } = req.body ?? {};

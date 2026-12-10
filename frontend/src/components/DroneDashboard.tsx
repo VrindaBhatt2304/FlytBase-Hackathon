@@ -14,13 +14,19 @@ import { TelemetryPanel } from './TelemetryPanel';
 import { VideoTile } from './VideoTile';
 import { AlertToasts } from './AlertToasts';
 
+import type { Annotation } from '../api/annotations';
+interface DroneDashboardProps {
+  annotations?: Annotation[];
+  placingMarker?: boolean;
+  onMapClick?: (latitude: number, longitude: number) => void;
+}
 const CesiumMap = lazy(() =>
   import('./CesiumMap').then((module) => ({
     default: module.CesiumMap,
   }))
 );
 
-export function DroneDashboard() {
+export function DroneDashboard({ annotations = [], placingMarker = false, onMapClick, }: DroneDashboardProps) {
   const devices = useTelemetryStore((state) => state.devices);
   const setDevices = useTelemetryStore((state) => state.setDevices);
 
@@ -77,7 +83,7 @@ export function DroneDashboard() {
             </div>
           }
         >
-          <CesiumMap />
+        <CesiumMap annotations={annotations} placingMarker={placingMarker} onMapClick={onMapClick} />
         </Suspense>
 
         <VideoTile />
