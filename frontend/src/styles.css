@@ -157,3 +157,254 @@ h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacin
 }
 .video-state-reconnecting { color: var(--caution-30); }
 .video-state-live { color: var(--success-50); }
+
+
+
+/* Incident management pages */
+
+.incident-page {
+  min-height: 100vh;
+  background: #0d1117;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  box-sizing: border-box;
+}
+
+.incident-card {
+  width: 100%;
+  max-width: 560px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 14px;
+  padding: 36px;
+  box-sizing: border-box;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+}
+
+.incident-heading {
+  margin-bottom: 28px;
+}
+
+.incident-heading h1 {
+  font-size: 28px;
+  margin: 0 0 10px;
+  color: #f0f6fc;
+}
+
+.incident-heading p {
+  color: #8b949e;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.incident-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.incident-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.incident-field label {
+  color: #c9d1d9;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.incident-field input,
+.incident-field textarea,
+.incident-field select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: #0d1117;
+  color: #f0f6fc;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font: inherit;
+  min-width: 0;
+}
+
+.incident-field textarea {
+  resize: vertical;
+}
+
+.incident-field input:focus,
+.incident-field textarea:focus,
+.incident-field select:focus {
+  outline: 2px solid #388bfd;
+  outline-offset: 1px;
+}
+
+.incident-submit {
+  width: 100%;
+  padding: 13px 18px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.incident-submit:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.incident-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.incident-error {
+  color: #ff7b72;
+}
+
+@media (max-width: 600px) {
+  .incident-card {
+    padding: 24px 20px;
+  }
+}
+
+
+
+/* Incident Room layout */
+
+.incident-room-page {
+  min-height: 100vh;
+  background: #0d1117;
+  color: #f0f6fc;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.incident-room-header {
+  margin-bottom: 24px;
+}
+
+.incident-room-header h1 {
+  font-size: 28px;
+  margin: 16px 0 8px;
+}
+
+.incident-room-header p {
+  color: #8b949e;
+}
+
+.incident-room-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 20px;
+  align-items: start;
+}
+
+.incident-operations {
+  min-width: 0;
+  margin: 0;
+}
+
+.incident-participants-panel {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.incident-participants-panel h2 {
+  margin-top: 0;
+  font-size: 18px;
+}
+
+.incident-join-link {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: #58a6ff;
+  text-decoration: none;
+}
+
+@media (max-width: 1100px) {
+  .incident-room-content {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Constrain the Cesium map inside the Incident Room */
+
+.incident-room-page {
+  position: relative;
+  min-height: 100vh;
+}
+
+.incident-room-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 20px;
+  align-items: start;
+}
+
+.incident-operations {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.incident-drone-dashboard {
+  position: relative;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  width: 100%;
+  height: 650px;
+  overflow: hidden;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+}
+
+.incident-drone-sidebar {
+  position: relative;
+  min-width: 0;
+  overflow-y: auto;
+  z-index: 2;
+}
+
+.incident-drone-map {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Prevent map canvas from expanding beyond its panel */
+.incident-drone-map .cesium-widget,
+.incident-drone-map .cesium-widget canvas {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.incident-participants-panel {
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 1100px) {
+  .incident-room-content {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 800px) {
+  .incident-drone-dashboard {
+    grid-template-columns: 1fr;
+    grid-template-rows: 280px 450px;
+    height: auto;
+  }
+}

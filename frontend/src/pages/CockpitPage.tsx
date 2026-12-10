@@ -11,6 +11,7 @@ import { DeviceList } from '../components/DeviceList';
 import { SocketBadge } from '../components/SocketBadge';
 import { TelemetryPanel } from '../components/TelemetryPanel';
 import { VideoTile } from '../components/VideoTile';
+import { Link } from 'react-router-dom';
 
 const CesiumMap = lazy(() => import('../components/CesiumMap').then((m) => ({ default: m.CesiumMap })));
 
@@ -42,6 +43,9 @@ export function CockpitPage() {
         <div className="brand">FlytBase Cockpit</div>
         <div className="top-right">
           <SocketBadge />
+          <Link to="/incidents/new" className="dashboard-link" style={{ backgroundColor: '#2563eb', color: '#ffffff', padding: '8px 14px', borderRadius: '6px', textDecoration: 'none', fontWeight: 600,}}>
+            + Create Incident
+          </Link>
           <a className="dashboard-link" href={`${config.apiUrl}/dashboard`} target="_blank" rel="noreferrer">
             Control panel →
           </a>
